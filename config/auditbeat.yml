@@ -1,0 +1,41 @@
+# ============================== Auditbeat modules ==============================
+auditbeat.modules:
+
+- module: auditd
+  audit_rules: |
+    ## Executions
+    -a always,exit -F arch=b64 -S execve -k exec
+    ## Identity changes
+    -w /etc/passwd -p wa -k identity
+    -w /etc/group -p wa -k identity
+    -w /etc/shadow -p wa -k identity
+    -w /etc/sudoers -p wa -k identity
+    -w /etc/sudoers.d/ -p wa -k identity
+    ## SSH config tampering
+    -w /etc/ssh/sshd_config -p wa -k sshd_config
+    ## Loaded kernel modules
+    -a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k modules
+
+- module: file_integrity
+  paths:
+    - /bin
+    - /usr/bin
+    - /sbin
+    - /usr/sbin
+    - /etc
+
+# ============================== Elasticsearch output ==============================
+output.elasticsearch:
+  hosts: ["localhost:9200"]
+
+# ============================== Kibana ==============================
+setup.kibana:
+  host: "localhost:5601"
+
+# ============================== Logging ==============================
+logging.level: info
+logging.to_files: true
+logging.files:
+  path: /var/log/auditbeat
+  name: auditbeat
+  keepfiles: 7

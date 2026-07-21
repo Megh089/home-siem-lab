@@ -1,0 +1,17 @@
+# Runtime data
+*.log
+data/
+esdata/
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Secrets (belt and suspenders — nothing sensitive right now, but future-proof)
+*.env
+secrets/
