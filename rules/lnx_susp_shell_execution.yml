@@ -1,0 +1,34 @@
+title: Suspicious Shell Execution via Encoded or Piped Command
+id: 3a7f9c12-4b5d-4e6f-8a9b-0c1d2e3f4a5b
+status: experimental
+description: |
+    Detects shell invocations using base64-decoded payloads or curl/wget piped
+    directly into a shell interpreter — a common technique for delivering
+    second-stage payloads without writing a file to disk first.
+author: Megh J
+date: 2026/08/22
+references:
+    - https://attack.mitre.org/techniques/T1059/004/
+tags:
+    - attack.execution
+    - attack.t1059.004
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection_shell:
+        process.name:
+            - 'bash'
+            - 'sh'
+    selection_args:
+        process.args|contains:
+            - 'base64 -d'
+            - 'base64 --decode'
+            - '| bash'
+            - '| sh'
+            - 'curl -s'
+    condition: selection_shell and selection_args
+falsepositives:
+    - Legitimate install scripts (many software install docs recommend curl | sh, unfortunately)
+    - Developer testing scripts locally
+level: high

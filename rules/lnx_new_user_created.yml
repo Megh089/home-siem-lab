@@ -1,0 +1,25 @@
+title: New Local User Account Created
+id: 6d8e1f23-5c7a-4b9d-8e2f-1a3c5d7e9f0b
+status: experimental
+description: |
+    Detects execution of useradd/adduser, which creates a new local account.
+    Attackers create accounts for persistence after initial access.
+author: Megh J
+date: 2026/08/22
+references:
+    - https://attack.mitre.org/techniques/T1136/001/
+tags:
+    - attack.persistence
+    - attack.t1136.001
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        process.name:
+            - 'useradd'
+            - 'adduser'
+    condition: selection
+falsepositives:
+    - Legitimate admin onboarding a real user
+level: medium
