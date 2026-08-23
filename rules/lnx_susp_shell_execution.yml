@@ -20,6 +20,7 @@ detection:
         process.name:
             - 'bash'
             - 'sh'
+        event.action: 'executed'
     selection_args:
         process.args|contains:
             - 'base64 -d'
@@ -27,8 +28,11 @@ detection:
             - '| bash'
             - '| sh'
             - 'curl -s'
-    condition: selection_shell and selection_args
+    filter_docker_healthcheck:
+        process.args|contains: '_cluster/health'
+    condition: selection_shell and selection_args and not filter_docker_healthcheck
 falsepositives:
     - Legitimate install scripts (many software install docs recommend curl | sh, unfortunately)
     - Developer testing scripts locally
+    - Docker container healthchecks piping curl to grep (observed in this lab — Elasticsearch healthcheck specifically)
 level: high

@@ -19,6 +19,7 @@ detection:
         process.name:
             - 'useradd'
             - 'adduser'
+        event.action: 'executed'
     condition: selection
 falsepositives:
     - Legitimate admin onboarding a real user
