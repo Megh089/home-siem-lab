@@ -50,7 +50,7 @@ curl -s 'http://localhost:9200/_cat/indices/auditbeat-*?v'
 ## Roadmap
 
 - [x] Week 1: Elastic + Kibana + Auditbeat running, host telemetry visible in Kibana
-- [ ] Week 2: 3+ Sigma detection rules with Atomic Red Team validation
+- [x] Week 2: 4 Sigma detection rules written, 3 fully validated (credential access, shell execution, user creation), 1 written but blocked on file_integrity limitation (documented)
 - [ ] Week 3: Custom Kibana dashboard for alert volume, top processes, network anomalies
 - [ ] Week 4: False-positive measurement over 2 weeks of real endpoint activity, write-up
 
