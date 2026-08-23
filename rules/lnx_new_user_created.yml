@@ -20,6 +20,7 @@ detection:
             - 'useradd'
             - 'adduser'
         event.action: 'executed'
+        event.outcome: 'success'
     condition: selection
 falsepositives:
     - Legitimate admin onboarding a real user
