@@ -1,0 +1,39 @@
+title: New or Modified Systemd Service Unit File
+id: 9c2e4f56-7a8b-4c1d-9e3f-5a6b7c8d9e0f
+status: experimental
+description: |
+    Detects writes to systemd unit file directories. Attackers create or
+    modify service files for persistence, since systemd units can run at
+    boot with root privileges.
+author: Megh J
+date: 2026/08/22
+references:
+    - https://attack.mitre.org/techniques/T1543/002/
+tags:
+    - attack.persistence
+    - attack.privilege_escalation
+    - attack.t1543.002
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        file.path|startswith:
+            - '/etc/systemd/system/'
+            - '/lib/systemd/system/'
+            - '/usr/lib/systemd/system/'
+        event.action:
+            - 'created'
+            - 'updated'
+            - 'moved'
+    filter_legit:
+        process.name:
+            - 'systemd'
+            - 'dpkg'
+            - 'apt'
+            - 'snapd'
+    condition: selection and not filter_legit
+falsepositives:
+    - Legitimate package installs that ship systemd units (apt/dpkg triggers filtered above, but third-party installers may still cause noise)
+    - "Auditbeat's own initial_scan events when a new watch path is first added — excluded by requiring event.action in (created, updated, moved)"
+level: high

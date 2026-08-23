@@ -23,7 +23,8 @@ auditbeat.modules:
     - /sbin
     - /usr/sbin
     - /etc
-
+    - /lib/systemd/system
+    - /usr/lib/systemd/system
 # ============================== Elasticsearch output ==============================
 output.elasticsearch:
   hosts: ["localhost:9200"]
