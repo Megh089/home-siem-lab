@@ -1,0 +1,20 @@
+name: Auditbeat ECS
+priority: 30
+transformations:
+  - id: auditd_path_field
+    type: field_name_mapping
+    mapping:
+      name: auditd.paths.name
+      type: auditd.paths.nametype
+    rule_conditions:
+      - type: logsource
+        product: linux
+        service: auditd
+  - id: process_name_ecs
+    type: field_name_mapping
+    mapping:
+      Image: process.executable
+      CommandLine: process.args
+    rule_conditions:
+      - type: logsource
+        product: linux

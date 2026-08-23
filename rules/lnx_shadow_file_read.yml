@@ -1,0 +1,35 @@
+title: Suspicious Read of /etc/shadow
+id: 8f3c4e21-1a2b-4c5d-9e6f-7a8b9c0d1e2f
+status: experimental
+description: |
+    Detects a process reading /etc/shadow, which contains password hashes and is
+    only accessible to root. Legitimate access is limited to authentication
+    daemons and admin tools; ad-hoc reads by shell utilities like cat/less/more
+    are a common credential-dumping precursor.
+author: Megh J
+date: 2026/07/21
+references:
+    - https://attack.mitre.org/techniques/T1003/008/
+tags:
+    - attack.credential_access
+    - attack.t1003.008
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        type: 'PATH'
+        name: '/etc/shadow'
+    filter_legit:
+        process.name:
+            - 'sshd'
+            - 'unix_chkpwd'
+            - 'systemd'
+            - 'login'
+            - 'sudo'
+    condition: selection and not filter_legit
+falsepositives:
+    - Password change operations by pam_unix
+    - System backup tools reading shadow legitimately
+    - Admin manually inspecting the file (rare)
+level: high
