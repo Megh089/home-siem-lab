@@ -1,32 +1,83 @@
 # home-siem-lab
 
-A working Linux SIEM built on a laptop. Ingests host telemetry (process execution, identity file changes, file integrity) into Elasticsearch, queryable in real time through Kibana. Built to practice detection engineering — the discipline of writing rules that catch attacker behavior in log data.
+A working Linux SIEM built on a laptop. Ingests host telemetry (process execution, identity file changes, systemd unit changes, file integrity) into Elasticsearch, queryable in real time through Kibana. Built to practice **detection engineering**: writing rules that catch attacker behavior in log data, then testing them against evasions instead of trusting them.
 
 ![Credential access detected in Kibana](screenshots/credential-access-demo.png)
 
-*Above: Kibana Discover showing a `whoami → sudo whoami → ls /etc/shadow → sudo cat /etc/shadow` sequence captured by Auditbeat in real time. A common post-compromise pattern where an attacker enumerates their privileges and dumps password hashes for offline cracking.*
+Above: Kibana Discover showing a `whoami` → `sudo whoami` → `ls /etc/shadow` → `sudo cat /etc/shadow` sequence captured by Auditbeat in real time. A common post-compromise pattern where an attacker enumerates their privileges and dumps password hashes for offline cracking.
 
 ## What it does
 
-- Collects Linux syscall audit events, identity file writes, and file integrity events from the host.
+- Collects Linux syscall audit events, identity file writes, systemd unit file changes, and file integrity events from the host.
 - Streams them into Elasticsearch via Auditbeat.
 - Provides real-time querying and dashboards through Kibana.
-- Ships with a starter set of audit rules aligned to common attacker techniques.
+- Ships Sigma detection rules mapped to MITRE ATT&CK, each tested against the telemetry it depends on.
 
-## Architecture
-
-See [`docs/architecture.md`](docs/architecture.md).
+Architecture: see [docs/architecture.md](docs/architecture.md).
 
 ## Stack
 
 | Component | Version | Role |
 |---|---|---|
-| Elasticsearch | 8.15.3 | Log datastore |
-| Kibana | 8.15.3 | Query UI + dashboards |
-| Auditbeat | 8.15.3 | Host log shipper |
-| Linux auditd | kernel | Syscall + file audit |
+| Elasticsearch | 8.19.26 | Log datastore |
+| Kibana | 8.19.26 | Query UI + dashboards |
+| Auditbeat | 8.19.26 (package held) | Host log shipper |
+| Linux auditd (via Auditbeat) | kernel | Syscall + file audit |
 | Docker Engine | 29.6.2 | Runs Elastic + Kibana |
 | Host OS | Linux Mint 22.3 (Ubuntu 24.04 base) | Endpoint |
+
+## Detection coverage
+
+| Rule | ATT&CK | Telemetry | Status |
+|---|---|---|---|
+| `lnx_shadow_file_read.yml` | T1003.008 | auditd watch on `/etc/shadow` | Validated (Week 2) |
+| `lnx_susp_shell_execution.yml` | T1059.004 | auditd `execve` | Validated (Week 2) |
+| `lnx_new_user_created.yml` | T1136.001 | auditd `execve` | Validated (Week 2) |
+| `lnx_systemd_persistence.yml` | T1543.002 | auditd watch on systemd unit directories | Validated, with evasion tests (below) |
+
+## Case study: T1543.002 systemd persistence
+
+This rule was blocked for weeks. The original version read events from Auditbeat's `file_integrity` module, which records *that* a file changed but not *which process changed it*, so a filter that excluded `apt`/`dpkg` could never match anything.
+
+The fix was to watch the unit directories with auditd instead:
+
+```
+-w /etc/systemd/system/     -p wa -k systemd_persistence
+-w /usr/lib/systemd/system/ -p wa -k systemd_persistence
+-w /etc/systemd/user/       -p wa -k systemd_persistence
+```
+
+auditd events carry the writing process (`process.executable`) and the logged-in user (`user.audit.name`), which stays the original account even through `sudo`.
+
+I then tested four ways of planting a unit file, since an attacker will not necessarily use the one the rule was written for:
+
+| Method | Command | `event.action` | Detected |
+|---|---|---|---|
+| Write | `sudo tee /etc/systemd/system/x.service` | `opened-file` | Yes |
+| Copy | `sudo cp /tmp/x.service /etc/systemd/system/` | `opened-file` | Yes |
+| Move | `sudo mv /tmp/x.service /etc/systemd/system/` | `renamed` | Yes (after fix) |
+| Symlink | `sudo ln -s /tmp/x.service /etc/systemd/system/` | `symlinked` | Yes (after fix) |
+
+Examining the `mv` and `ln -s` events showed two things the first version of the rule missed: they use different `event.action` values, and for a rename `file.path` holds the *source* while the destination appears only in `auditd.paths.name`. The rule now matches all three actions on `auditd.paths.name`.
+
+## Atomic Red Team validation (in progress)
+
+Predictions are written before running each test; results are filled in afterwards. Test timestamps are logged in [`notes/atomic-test-log.csv`](notes/atomic-test-log.csv) so they can be excluded from the false-positive measurement.
+
+| Rule | Atomic test | Predicted | Result |
+|---|---|---|---|
+| T1003.008 | #1 Access /etc/shadow | Detected | _pending_ |
+| T1003.008 | #4 Standard bin that is not `cat` | Detected | _pending_ |
+| T1003.008 | #5 Shell builtins | Detected | _pending_ |
+| T1136.001 | #1 Create a user on Linux | Detected | _pending_ |
+| T1059.004 | Hand-built `bash -c "... \| base64 -d \| sh"` | Detected | _pending_ |
+| T1059.004 | Same pipeline typed interactively | Missed | _pending_ |
+
+## Operational notes
+
+- **Version drift.** An unattended `apt` upgrade moved Auditbeat to 8.19.x while Elasticsearch and Kibana were still 8.15.3. Caught from the version in the index names; fixed by upgrading the stack to 8.19.26 and running `apt-mark hold auditbeat`.
+- **Choose the telemetry source for the question you are asking.** `file_integrity` answers "did this file change"; auditd answers "who changed it and how".
+- **Restart policy.** The stack was found stopped between sessions, so both services now use `restart: unless-stopped` and the lab comes back on its own after a reboot.
 
 ## Reproduce
 
@@ -41,6 +92,7 @@ docker compose up -d
 sudo cp config/auditbeat.yml /etc/auditbeat/auditbeat.yml
 sudo auditbeat setup --dashboards
 sudo systemctl enable --now auditbeat
+sudo apt-mark hold auditbeat   # keep Auditbeat in step with the Elastic stack version
 
 # Verify
 curl -s 'http://localhost:9200/_cat/indices/auditbeat-*?v'
@@ -50,20 +102,20 @@ curl -s 'http://localhost:9200/_cat/indices/auditbeat-*?v'
 ## Roadmap
 
 - [x] Week 1: Elastic + Kibana + Auditbeat running, host telemetry visible in Kibana
-- [x] Week 2: 4 Sigma detection rules written, 3 fully validated (credential access, shell execution, user creation), 1 written but blocked on file_integrity limitation (documented)
-- [ ] Week 3: Custom Kibana dashboard for alert volume, top processes, network anomalies
-- [ ] Week 4: False-positive measurement over 2 weeks of real endpoint activity, write-up
+- [x] Week 2: 4 Sigma detection rules written and validated, including systemd persistence (T1543.002) with evasion tests
+- [ ] Atomic Red Team validation of the credential access, user creation, and shell execution rules
+- [ ] Week 3: Custom Kibana dashboard for alert volume, top processes, top users, hits per ATT&CK technique
+- [ ] Week 4: False-positive measurement over 2 weeks of real endpoint activity, tuning, write-up
+- [ ] Enable Elasticsearch security (auth + TLS)
 
 ## Limitations
 
 This is a lab, not a production deployment. Called out honestly:
 
 - **Single endpoint.** A real SIEM aggregates thousands of hosts. Detection tuning at N=1 doesn't reveal fleet-wide false positive patterns.
-- **Security disabled on Elasticsearch.** `xpack.security.enabled=false` means no auth and no TLS. Bound to `127.0.0.1` only, but any production deployment would enable security and use certificates.
+- **Security disabled on Elasticsearch.** `xpack.security.enabled=false` means no auth and no TLS. Bound to 127.0.0.1 only, but any production deployment would enable security and use certificates.
 - **Single-node cluster** → indices are yellow, not green (no replicas possible). Fine for a lab; would violate resiliency requirements in production.
-- **Synthetic attacks.** Detections in Week 2 will be validated against Atomic Red Team simulations, not real intrusions. Real attacker behavior varies.
+- **Synthetic attacks.** Detections are validated against manual commands and Atomic Red Team simulations, not real intrusions. Real attacker behavior varies.
 - **Host-based Auditbeat.** The shipper runs on the host, not in Docker, because syscall auditing requires kernel access. This limits portability of the setup.
-
-## Author
-
-Megh J — computer security student, York University. Part of an ongoing portfolio; see [gps-spoof-detection](https://github.com/Megh089/gps-spoof-detection) for related work on drone security.
+- **Audit watches are not recursive.** Symlinks created by `systemctl enable` inside `*.wants/` subdirectories are not covered by the persistence rule; only files placed directly in the watched directories are.
+- **Path matching is broad.** The persistence rule matches on `auditd.paths.name`, which also contains parent directories and link targets, so some benign renames or links may match. This will be measured during the false-positive run.
