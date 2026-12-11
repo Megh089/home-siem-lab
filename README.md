@@ -30,7 +30,7 @@ Architecture: see [docs/architecture.md](docs/architecture.md).
 
 | Rule | ATT&CK | Telemetry | Status |
 |---|---|---|---|
-| `lnx_shadow_file_read.yml` | T1003.008 | auditd watch on `/etc/shadow` | Validated (Week 2) |
+| `lnx_shadow_file_read.yml` | T1003.008 | auditd watch on `/etc/shadow` | Rewritten after Atomic test #1 (see below) |
 | `lnx_susp_shell_execution.yml` | T1059.004 | auditd `execve` | Validated (Week 2) |
 | `lnx_new_user_created.yml` | T1136.001 | auditd `execve` | Validated (Week 2) |
 | `lnx_systemd_persistence.yml` | T1543.002 | auditd watch on systemd unit directories | Validated, with evasion tests (below) |
@@ -66,7 +66,7 @@ Predictions are written before running each test; results are filled in afterwar
 
 | Rule | Atomic test | Predicted | Result |
 |---|---|---|---|
-| T1003.008 | #1 Access /etc/shadow | Detected | _pending_ |
+| T1003.008 | #1 Access /etc/shadow | Detected | **Original rule missed it**: it used raw auditd field names that are not in the index. Detected after rewrite. |
 | T1003.008 | #4 Standard bin that is not `cat` | Detected | _pending_ |
 | T1003.008 | #5 Shell builtins | Detected | _pending_ |
 | T1136.001 | #1 Create a user on Linux | Detected | _pending_ |

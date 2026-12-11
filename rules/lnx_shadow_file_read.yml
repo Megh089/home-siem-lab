@@ -1,13 +1,16 @@
 title: Suspicious Read of /etc/shadow
 id: 8f3c4e21-1a2b-4c5d-9e6f-7a8b9c0d1e2f
-status: experimental
+status: test
 description: |
-    Detects a process reading /etc/shadow, which contains password hashes and is
-    only accessible to root. Legitimate access is limited to authentication
+    Detects a process accessing /etc/shadow, which contains password hashes and
+    is only accessible to root. Legitimate access is limited to authentication
     daemons and admin tools; ad-hoc reads by shell utilities like cat/less/more
-    are a common credential-dumping precursor.
+    are a common credential-dumping precursor. Matches on the ECS fields that
+    Auditbeat indexes for audit watch events (file.path / auditd.paths.name),
+    not raw auditd record fields.
 author: Megh J
 date: 2026/07/21
+modified: 2026/12/11
 references:
     - https://attack.mitre.org/techniques/T1003/008/
 tags:
@@ -17,9 +20,12 @@ logsource:
     product: linux
     service: auditd
 detection:
-    selection:
-        type: 'PATH'
-        name: '/etc/shadow'
+    selection_file:
+        - file.path: '/etc/shadow'
+        - auditd.paths.name: '/etc/shadow'
+    selection_event:
+        event.module: 'auditd'
+        event.outcome: 'success'
     filter_legit:
         process.name:
             - 'sshd'
@@ -27,9 +33,16 @@ detection:
             - 'systemd'
             - 'login'
             - 'sudo'
-    condition: selection and not filter_legit
+    condition: selection_file and selection_event and not filter_legit
+fields:
+    - '@timestamp'
+    - user.audit.name
+    - process.name
+    - process.title
+    - file.path
 falsepositives:
     - Password change operations by pam_unix
     - System backup tools reading shadow legitimately
     - Admin manually inspecting the file (rare)
+    - Account management tools (passwd, useradd, usermod, chage) also touch this file; watch for them during the false-positive run
 level: high
