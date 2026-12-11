@@ -15,6 +15,10 @@ auditbeat.modules:
     -w /etc/ssh/sshd_config -p wa -k sshd_config
     ## Loaded kernel modules
     -a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k modules
+    ## Persistence: systemd unit files (T1543.002)
+    -w /etc/systemd/system/ -p wa -k systemd_persistence
+    -w /usr/lib/systemd/system/ -p wa -k systemd_persistence
+    -w /etc/systemd/user/ -p wa -k systemd_persistence
 
 - module: file_integrity
   paths:
