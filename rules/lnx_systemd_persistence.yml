@@ -1,12 +1,18 @@
 title: New or Modified Systemd Service Unit File
 id: 9c2e4f56-7a8b-4c1d-9e3f-5a6b7c8d9e0f
-status: experimental
+status: test
 description: |
-    Detects writes to systemd unit file directories. Attackers create or
-    modify service files for persistence, since systemd units can run at
-    boot with root privileges.
+    Detects a process writing or renaming a file into the system or user
+    systemd unit directories. Attackers create or modify service files for
+    persistence, since units can run at boot with root privileges. Uses
+    auditd watch events (audit key systemd_persistence), so the acting
+    process and the logged-in user are attributable, which file_integrity
+    events cannot provide. Matches on auditd.paths.name because for rename
+    events file.path holds the source path and the destination appears only
+    in auditd.paths.name.
 author: Megh J
 date: 2026/08/22
+modified: 2026/12/11
 references:
     - https://attack.mitre.org/techniques/T1543/002/
 tags:
@@ -18,22 +24,33 @@ logsource:
     service: auditd
 detection:
     selection:
-        file.path|startswith:
-            - '/etc/systemd/system/'
-            - '/lib/systemd/system/'
-            - '/usr/lib/systemd/system/'
+        event.module: 'auditd'
         event.action:
-            - 'created'
-            - 'updated'
-            - 'moved'
+            - 'opened-file'
+            - 'renamed'
+            - 'symlinked'
+        event.outcome: 'success'
+        auditd.paths.name|startswith:
+            - '/etc/systemd/system/'
+            - '/usr/lib/systemd/system/'
+            - '/etc/systemd/user/'
     filter_legit:
         process.name:
-            - 'systemd'
             - 'dpkg'
             - 'apt'
+            - 'apt-get'
             - 'snapd'
+            - 'systemd'
     condition: selection and not filter_legit
+fields:
+    - '@timestamp'
+    - user.audit.name
+    - user.name
+    - process.executable
+    - process.title
+    - auditd.paths.name
 falsepositives:
-    - Legitimate package installs that ship systemd units (apt/dpkg triggers filtered above, but third-party installers may still cause noise)
-    - "Auditbeat's own initial_scan events when a new watch path is first added — excluded by requiring event.action in (created, updated, moved)"
+    - Third-party installers or admin tools that write unit files directly, outside apt/dpkg
+    - Legitimate manual edits of service files by the system owner (user.audit.name shows who)
+    - Administrators using systemctl link, which creates symlinks in the unit directory
 level: high
