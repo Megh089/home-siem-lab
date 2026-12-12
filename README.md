@@ -69,7 +69,7 @@ Predictions are written before running each test; results are filled in afterwar
 | T1003.008 | #1 Access /etc/shadow | Detected | **Original rule missed it**: it used raw auditd field names that are not in the index. Detected after rewrite. |
 | T1003.008 | #4 Standard bin that is not `cat` | Detected | Detected. Process `ed` opened the file. Command adapted: `printf` replaces `echo -e` because Mint sh is dash. |
 | T1003.008 | #5 Shell builtins | Detected | Detected. The shell itself (`sh`) opened the file, so the rule cannot depend on a named tool. |
-| T1136.001 | #1 Create a user on Linux | Detected | _pending_ |
+| T1136.001 | #1 Create a user on Linux | Detected | Detected. `useradd` matched with audit user attribution. The same command also fired the shadow-access rule (4 events: opened + renamed, for useradd and userdel), so account tools are an expected source of shadow alerts. |
 | T1059.004 | Hand-built `bash -c "... \| base64 -d \| sh"` | Detected | _pending_ |
 | T1059.004 | Same pipeline typed interactively | Missed | _pending_ |
 

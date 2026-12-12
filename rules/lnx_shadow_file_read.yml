@@ -1,4 +1,4 @@
-title: Suspicious Read of /etc/shadow
+title: Suspicious Access to /etc/shadow
 id: 8f3c4e21-1a2b-4c5d-9e6f-7a8b9c0d1e2f
 status: test
 description: |
