@@ -67,8 +67,8 @@ Predictions are written before running each test; results are filled in afterwar
 | Rule | Atomic test | Predicted | Result |
 |---|---|---|---|
 | T1003.008 | #1 Access /etc/shadow | Detected | **Original rule missed it**: it used raw auditd field names that are not in the index. Detected after rewrite. |
-| T1003.008 | #4 Standard bin that is not `cat` | Detected | _pending_ |
-| T1003.008 | #5 Shell builtins | Detected | _pending_ |
+| T1003.008 | #4 Standard bin that is not `cat` | Detected | Detected. Process `ed` opened the file. Command adapted: `printf` replaces `echo -e` because Mint sh is dash. |
+| T1003.008 | #5 Shell builtins | Detected | Detected. The shell itself (`sh`) opened the file, so the rule cannot depend on a named tool. |
 | T1136.001 | #1 Create a user on Linux | Detected | _pending_ |
 | T1059.004 | Hand-built `bash -c "... \| base64 -d \| sh"` | Detected | _pending_ |
 | T1059.004 | Same pipeline typed interactively | Missed | _pending_ |
@@ -120,3 +120,4 @@ This is a lab, not a production deployment. Called out honestly:
 - **Host-based Auditbeat.** The shipper runs on the host, not in Docker, because syscall auditing requires kernel access. This limits portability of the setup.
 - **Audit watches are not recursive.** Symlinks created by `systemctl enable` inside `*.wants/` subdirectories are not covered by the persistence rule; only files placed directly in the watched directories are.
 - **Path matching is broad.** The persistence rule matches on `auditd.paths.name`, which also contains parent directories and link targets, so some benign renames or links may match. This will be measured during the false-positive run.
+- **Rules are not executed by the SIEM yet.** The Sigma files document the detection logic, and validation uses hand-written equivalent queries against Elasticsearch. Automated conversion and scheduled execution are on the roadmap.
