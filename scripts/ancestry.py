@@ -25,7 +25,7 @@ for depth in range(12):
             {"term": {"event.module": "auditd"}},
             {"term": {"event.action": "executed"}},
             {"term": {"process.pid": int(pid)}},
-            {"range": {"@timestamp": {"lte": ts}}},
+            {"range": {"@timestamp": {"gte": f"{ts}||-1h", "lte": ts}}},
         ]}},
     }
     req = urllib.request.Request(
@@ -36,7 +36,7 @@ for depth in range(12):
     hits = json.load(urllib.request.urlopen(req))["hits"]["hits"]
     indent = "  " * depth
     if not hits:
-        print(f"{indent}pid {pid}: no exec event stored (started before collection, or forked without exec)")
+        print(f"{indent}pid {pid}: no exec event stored in the hour before the child (parent forked without exec, or was already running)")
         break
     f = hits[0]["fields"]
 
