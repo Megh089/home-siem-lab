@@ -70,14 +70,15 @@ Predictions are written before running each test; results are filled in afterwar
 | T1003.008 | #4 Standard bin that is not `cat` | Detected | Detected. Process `ed` opened the file. Command adapted: `printf` replaces `echo -e` because Mint sh is dash. |
 | T1003.008 | #5 Shell builtins | Detected | Detected. The shell itself (`sh`) opened the file, so the rule cannot depend on a named tool. |
 | T1136.001 | #1 Create a user on Linux | Detected | Detected. `useradd` matched with audit user attribution. The same command also fired the shadow-access rule (4 events: opened + renamed, for useradd and userdel), so account tools are an expected source of shadow alerts. |
-| T1059.004 | Hand-built `bash -c "... \| base64 -d \| sh"` | Detected | _pending_ |
-| T1059.004 | Same pipeline typed interactively | Missed | _pending_ |
+| T1059.004 | Hand-built `bash -c "... \| base64 -d \| sh"` | Detected | Detected. bash was recorded with the full pipeline in its arguments; the base64 child process was recorded as a separate event. |
+| T1059.004 | Same pipeline typed interactively | Missed | Missed, as predicted. Both processes were collected (base64 and sh, same parent PID, same millisecond) but no single event holds the pipeline, so a single-event rule cannot match. A correlation rule on parent PID is planned. |
 
 ## Operational notes
 
 - **Version drift.** An unattended `apt` upgrade moved Auditbeat to 8.19.x while Elasticsearch and Kibana were still 8.15.3. Caught from the version in the index names; fixed by upgrading the stack to 8.19.26 and running `apt-mark hold auditbeat`.
 - **Choose the telemetry source for the question you are asking.** `file_integrity` answers "did this file change"; auditd answers "who changed it and how".
 - **Restart policy.** The stack was found stopped between sessions, so both services now use `restart: unless-stopped` and the lab comes back on its own after a reboot.
+- **Ingestion is not instant.** An interactive test looked like a missed detection until a recheck showed the events had only been indexed late. Wait at least 60 seconds before concluding a miss.
 - **False positive found before the measurement began.** cron opens `/etc/shadow` about every 30 minutes (PAM session checks). Excluded by executable path (`/usr/sbin/cron`) rather than process name, since a process name can be faked. Filtering by name for the other legitimate processes has the same weakness; switching them to executable paths is on the list.
 
 ## Reproduce

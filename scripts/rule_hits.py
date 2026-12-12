@@ -35,6 +35,30 @@ RULES = {
         ],
         "must_not": [],
     },
+    # lnx_susp_shell_execution.yml (T1059.004)
+    "shell": {
+        "filter": [
+            {"term": {"event.module": "auditd"}},
+            {"term": {"event.action": "executed"}},
+            {"terms": {"process.name": ["bash", "sh"]}},
+            {"bool": {"should": [
+                {"wildcard": {"process.args": {"value": "*" + pat + "*", "case_insensitive": True}}}
+                for pat in ("base64 -d", "base64 --decode", "| bash", "| sh", "curl -s")
+            ], "minimum_should_match": 1}},
+        ],
+        "must_not": [
+            {"wildcard": {"process.args": {"value": "*_cluster/health*"}}},
+        ],
+    },
+    # diagnostic only: base64 processes (shows pipeline parts that run as separate processes)
+    "base64": {
+        "filter": [
+            {"term": {"event.module": "auditd"}},
+            {"term": {"event.action": "executed"}},
+            {"term": {"process.name": "base64"}},
+        ],
+        "must_not": [],
+    },
 }
 
 
