@@ -1,4 +1,5 @@
 # home-siem-lab
+![sigma-check](https://github.com/Megh089/home-siem-lab/actions/workflows/sigma-check.yml/badge.svg)
 
 A working Linux SIEM built on a laptop. Ingests host telemetry (process execution, identity file changes, systemd unit changes, file integrity) into Elasticsearch, queryable in real time through Kibana. Built to practice **detection engineering**: writing rules that catch attacker behavior in log data, then testing them against evasions instead of trusting them.
 
