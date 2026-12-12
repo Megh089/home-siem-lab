@@ -43,7 +43,11 @@ def convert(path):
     if proc.returncode != 0:
         lines = proc.stderr.strip().splitlines()
         return None, (lines[-1] if lines else "conversion failed")
-    return proc.stdout.strip(), None
+    lines = [ln for ln in proc.stdout.splitlines()
+             if ln.strip() and not ln.lstrip().startswith("Parsing Sigma rules")]
+    if not lines:
+        return None, "converter produced no query"
+    return lines[-1].strip(), None
 
 
 def techniques(tags):
