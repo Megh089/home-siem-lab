@@ -15,3 +15,5 @@ Thumbs.db
 # Secrets (belt and suspenders — nothing sensitive right now, but future-proof)
 *.env
 secrets/
+__pycache__/
+*.pyc

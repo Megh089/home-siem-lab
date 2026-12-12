@@ -17,7 +17,7 @@ references:
     - https://attack.mitre.org/techniques/T1543/002/
 tags:
     - attack.persistence
-    - attack.privilege_escalation
+    - attack.privilege-escalation
     - attack.t1543.002
 logsource:
     product: linux

@@ -82,6 +82,7 @@ Predictions are written before running each test; results are filled in afterwar
 - **Version drift.** An unattended `apt` upgrade moved Auditbeat to 8.19.x while Elasticsearch and Kibana were still 8.15.3. Caught from the version in the index names; fixed by upgrading the stack to 8.19.26 and running `apt-mark hold auditbeat`.
 - **Choose the telemetry source for the question you are asking.** `file_integrity` answers "did this file change"; auditd answers "who changed it and how".
 - **Restart policy.** The stack was found stopped between sessions, so both services now use `restart: unless-stopped` and the lab comes back on its own after a reboot.
+- **Taxonomy drift.** ATT&CK v19 (April 2026) split Defense Evasion into Stealth and Defense Impairment. `sigma check` flagged the old tag on the decode-pipe rule, which now uses `attack.stealth` (T1140 is a Stealth technique).
 - **Ingestion is not instant.** An interactive test looked like a missed detection until a recheck showed the events had only been indexed late. Wait at least 60 seconds before concluding a miss.
 - **False positive found before the measurement began.** cron opens `/etc/shadow` about every 30 minutes (PAM session checks). Excluded by executable path (`/usr/sbin/cron`) rather than process name, since a process name can be faked. Filtering by name for the other legitimate processes has the same weakness; switching them to executable paths is on the list.
 
