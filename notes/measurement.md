@@ -1,5 +1,5 @@
 # 14-day false-positive measurement
-- Start: 2026-12-12T04:11:02Z
+- Start: 
 - End (planned): 2026-12-26T04:11:02Z
 - Auditbeat config: config/auditbeat.yml at commit 9bc1fa3, frozen for the run
 - Deployed config sha256: 27be041bbd2cd3e71ee64a72bf2399b705c801ccd4c8e831e571c06abbf6b214

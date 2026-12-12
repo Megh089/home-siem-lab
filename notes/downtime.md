@@ -9,3 +9,4 @@ Source: hourly event counts from Elasticsearch, window 2026-12-10 23:00Z to 2026
 
 Events during these gaps were not collected (Auditbeat's queue is in memory only).
 Fixes since: restart policy `unless-stopped` on both containers; docker enabled at boot.
+- 2026-12-11 23:07:58 local time: planned reboot to test the restart policy. Containers and Auditbeat came back without manual action.
