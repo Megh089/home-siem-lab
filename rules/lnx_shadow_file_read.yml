@@ -33,7 +33,9 @@ detection:
             - 'systemd'
             - 'login'
             - 'sudo'
-    condition: selection_file and selection_event and not filter_legit
+    filter_cron:
+        process.executable: '/usr/sbin/cron'
+    condition: selection_file and selection_event and not filter_legit and not filter_cron
 fields:
     - '@timestamp'
     - user.audit.name

@@ -78,6 +78,7 @@ Predictions are written before running each test; results are filled in afterwar
 - **Version drift.** An unattended `apt` upgrade moved Auditbeat to 8.19.x while Elasticsearch and Kibana were still 8.15.3. Caught from the version in the index names; fixed by upgrading the stack to 8.19.26 and running `apt-mark hold auditbeat`.
 - **Choose the telemetry source for the question you are asking.** `file_integrity` answers "did this file change"; auditd answers "who changed it and how".
 - **Restart policy.** The stack was found stopped between sessions, so both services now use `restart: unless-stopped` and the lab comes back on its own after a reboot.
+- **False positive found before the measurement began.** cron opens `/etc/shadow` about every 30 minutes (PAM session checks). Excluded by executable path (`/usr/sbin/cron`) rather than process name, since a process name can be faked. Filtering by name for the other legitimate processes has the same weakness; switching them to executable paths is on the list.
 
 ## Reproduce
 
