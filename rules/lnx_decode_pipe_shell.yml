@@ -1,0 +1,73 @@
+title: Base64 Decode Process
+name: lnx_base64_decode_exec
+id: 5b8d1f40-2a6c-4e93-9c17-3d4e5f6a7b8c
+status: experimental
+description: Base rule for correlation. A base64 process invoked with a decode flag.
+author: Megh J
+date: 2026/12/12
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        event.module: 'auditd'
+        event.action: 'executed'
+        process.name: 'base64'
+        process.args:
+            - '-d'
+            - '--decode'
+    condition: selection
+level: informational
+---
+title: Shell Process Spawned
+name: lnx_shell_spawned
+id: 7c9e2a51-3b7d-4f04-8d28-4e5f6a7b8c9d
+status: experimental
+description: Base rule for correlation. A shell interpreter process executed.
+author: Megh J
+date: 2026/12/12
+logsource:
+    product: linux
+    service: auditd
+detection:
+    selection:
+        event.module: 'auditd'
+        event.action: 'executed'
+        process.name:
+            - 'sh'
+            - 'bash'
+            - 'dash'
+    condition: selection
+level: informational
+---
+title: Base64 Decode Piped Into a Shell
+id: 9d1f3b62-4c8e-4a15-9e39-5f6a7b8c9d0e
+status: experimental
+description: |
+    Detects a base64 decode and a shell started by the same parent process
+    within two seconds. This is how a typed pipeline such as
+    `echo <payload> | base64 -d | sh` appears in process telemetry: auditd
+    records the processes separately, so no single event contains the pipeline
+    and single-event rules cannot match it.
+author: Megh J
+date: 2026/12/12
+references:
+    - https://attack.mitre.org/techniques/T1059/004/
+    - https://attack.mitre.org/techniques/T1140/
+tags:
+    - attack.execution
+    - attack.t1059.004
+    - attack.defense_evasion
+    - attack.t1140
+correlation:
+    type: temporal
+    rules:
+        - lnx_base64_decode_exec
+        - lnx_shell_spawned
+    group-by:
+        - host.name
+        - process.parent.pid
+    timespan: 2s
+falsepositives:
+    - Admin or installer scripts that decode a base64 payload straight into a shell (rare)
+level: high

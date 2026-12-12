@@ -34,6 +34,7 @@ Architecture: see [docs/architecture.md](docs/architecture.md).
 | `lnx_susp_shell_execution.yml` | T1059.004 | auditd `execve` | Validated (Week 2) |
 | `lnx_new_user_created.yml` | T1136.001 | auditd `execve` | Validated (Week 2) |
 | `lnx_systemd_persistence.yml` | T1543.002 | auditd watch on systemd unit directories | Validated, with evasion tests (below) |
+| `lnx_decode_pipe_shell.yml` | T1059.004, T1140 | auditd `execve`, correlated on parent PID within 2 s | Validated (2 positives, 1 negative) |
 
 ## Case study: T1543.002 systemd persistence
 
@@ -73,6 +74,9 @@ Predictions are written before running each test; results are filled in afterwar
 | T1059.004 | Hand-built `bash -c "... \| base64 -d \| sh"` | Detected | Detected. bash was recorded with the full pipeline in its arguments; the base64 child process was recorded as a separate event. |
 | T1059.004 | Same pipeline typed interactively | Missed | Missed, as predicted. Both processes were collected (base64 and sh, same parent PID, same millisecond) but no single event holds the pipeline, so a single-event rule cannot match. A correlation rule on parent PID is planned. |
 
+**Follow-up on the interactive miss:** both processes were collected (same parent PID, same millisecond), but no single event held the pipeline. A correlation rule on parent PID within 2 seconds (`lnx_decode_pipe_shell.yml`) now detects it. Checked against both runs (2 of 2 detected) and against a decode with no shell (0 of 1 alerted); no alerts on the 46 other `base64 -d` events in the 10-hour window.
+
+
 ## Operational notes
 
 - **Version drift.** An unattended `apt` upgrade moved Auditbeat to 8.19.x while Elasticsearch and Kibana were still 8.15.3. Caught from the version in the index names; fixed by upgrading the stack to 8.19.26 and running `apt-mark hold auditbeat`.
@@ -107,7 +111,7 @@ curl -s 'http://localhost:9200/_cat/indices/auditbeat-*?v'
 - [x] Week 2: 4 Sigma detection rules written and validated, including systemd persistence (T1543.002) with evasion tests
 - [ ] Atomic Red Team validation of the credential access, user creation, and shell execution rules
 - [ ] Week 3: Custom Kibana dashboard for alert volume, top processes, top users, hits per ATT&CK technique
-- [ ] Week 4: False-positive measurement over 2 weeks of real endpoint activity, tuning, write-up (**in progress**: started , ends 2026-12-26)
+- [ ] Week 4: False-positive measurement over 2 weeks of real endpoint activity, tuning, write-up (**in progress**: started 2026-12-12, ends 2026-12-26)
 - [ ] Enable Elasticsearch security (auth + TLS)
 
 ## Limitations
