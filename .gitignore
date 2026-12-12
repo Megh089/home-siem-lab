@@ -17,3 +17,4 @@ Thumbs.db
 secrets/
 __pycache__/
 *.pyc
+notes/runner.log

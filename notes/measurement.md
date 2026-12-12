@@ -6,3 +6,4 @@
 - Rule logic can be tuned after collection, because analysis runs on stored events
 - Any attack test during the window must be logged with mark() in notes/atomic-test-log.csv so it can be excluded
 - Collection gaps: see notes/downtime.md
+- Runner scheduled via cron (every 5 min) on 2026-12-12; it adds a small number of its own process events to the data.
