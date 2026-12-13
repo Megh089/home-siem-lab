@@ -7,6 +7,13 @@ A working Linux SIEM built on a laptop. Ingests host telemetry (process executio
 
 Above: Kibana Discover showing a `whoami` → `sudo whoami` → `ls /etc/shadow` → `sudo cat /etc/shadow` sequence captured by Auditbeat in real time. A common post-compromise pattern where an attacker enumerates their privileges and dumps password hashes for offline cracking.
 
+## Results at a glance
+
+- **5 detection rules mapped to 5 ATT&CK techniques** (4 single-event rules and 1 correlation rule), checked on every push by CI (`sigma check`).
+- **11 test cases** (Atomic Red Team plus hand-built evasions), with all five techniques detected. Testing found three problems: a rule that could not match anything (wrong field names), a persistence rule that missed `mv` and `ln -s`, and a shell rule that cannot see interactive pipelines (closed with a correlation rule).
+- **Untuned baseline: 81% of shadow-rule alerts in the first 72 hours were system activity** (package tooling, desktop authentication). A 14-day measurement is running before any tuning.
+- **Automated pipeline:** rules converted with sigma-cli, run every 5 minutes against Elasticsearch, alerts stored in `siem-alerts` and shown on a Kibana dashboard.
+
 ## What it does
 
 - Collects Linux syscall audit events, identity file writes, systemd unit file changes, and file integrity events from the host.
@@ -26,6 +33,14 @@ Architecture: see [docs/architecture.md](docs/architecture.md).
 | Linux auditd (via Auditbeat) | kernel | Syscall + file audit |
 | Docker Engine | 29.6.2 | Runs Elastic + Kibana |
 | Host OS | Linux Mint 22.3 (Ubuntu 24.04 base) | Endpoint |
+
+## Dashboard
+
+![Alert dashboard](screenshots/dashboard.png)
+
+Alerts written by the scheduled rule runner (`scripts/run_rules.py`, every 5 minutes) into the `siem-alerts` index. Most alerts come from the shadow-access rule, which makes it the first tuning target (see `notes/fp-baseline-2026-12-12.md`); tuning waits for the end of the 14-day measurement.
+
+To import the dashboard: Kibana, Stack Management, Saved Objects, Import, then choose `config/kibana/dashboard.ndjson`.
 
 ## ATT&CK coverage
 
@@ -74,7 +89,7 @@ I then tested four ways of planting a unit file, since an attacker will not nece
 
 Examining the `mv` and `ln -s` events showed two things the first version of the rule missed: they use different `event.action` values, and for a rename `file.path` holds the *source* while the destination appears only in `auditd.paths.name`. The rule now matches all three actions on `auditd.paths.name`.
 
-## Atomic Red Team validation (in progress)
+## Atomic Red Team validation
 
 Predictions are written before running each test; results are filled in afterwards. Test timestamps are logged in [`notes/atomic-test-log.csv`](notes/atomic-test-log.csv) so they can be excluded from the false-positive measurement.
 
@@ -124,8 +139,8 @@ curl -s 'http://localhost:9200/_cat/indices/auditbeat-*?v'
 
 - [x] Week 1: Elastic + Kibana + Auditbeat running, host telemetry visible in Kibana
 - [x] Week 2: 4 Sigma detection rules written and validated, including systemd persistence (T1543.002) with evasion tests
-- [ ] Atomic Red Team validation of the credential access, user creation, and shell execution rules
-- [ ] Week 3: Custom Kibana dashboard for alert volume, top processes, top users, hits per ATT&CK technique
+- [x] Atomic Red Team validation of the credential access, user creation, and shell execution rules
+- [x] Week 3: Kibana dashboard on the siem-alerts index (alerts over time, by rule, by ATT&CK technique, top source processes)
 - [ ] Week 4: False-positive measurement over 2 weeks of real endpoint activity, tuning, write-up (**in progress**: started 2026-12-12, ends 2026-12-26)
 - [ ] Enable Elasticsearch security (auth + TLS)
 
