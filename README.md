@@ -11,7 +11,7 @@ Above: Kibana Discover showing a `whoami` → `sudo whoami` → `ls /etc/shadow`
 
 - **5 detection rules mapped to 5 ATT&CK techniques** (4 single-event rules and 1 correlation rule), checked on every push by CI (`sigma check`).
 - **11 test cases** (Atomic Red Team plus hand-built evasions), with all five techniques detected. Testing found three problems: a rule that could not match anything (wrong field names), a persistence rule that missed `mv` and `ln -s`, and a shell rule that cannot see interactive pipelines (closed with a correlation rule).
-- **Untuned baseline: 81% of shadow-rule alerts in the first 72 hours were system activity** (package tooling, desktop authentication). A 14-day measurement is running before any tuning.
+- **Untuned baseline:** 29 of 36 shadow-rule alerts (81%) in the first 72 hours were system activity (package tooling, desktop authentication); the rest were my own tests. A 14-day measurement is running before any tuning.
 - **Automated pipeline:** rules converted with sigma-cli, run every 5 minutes against Elasticsearch, alerts stored in `siem-alerts` and shown on a Kibana dashboard.
 
 ## What it does
@@ -100,7 +100,7 @@ Predictions are written before running each test; results are filled in afterwar
 | T1003.008 | #5 Shell builtins | Detected | Detected. The shell itself (`sh`) opened the file, so the rule cannot depend on a named tool. |
 | T1136.001 | #1 Create a user on Linux | Detected | Detected. `useradd` matched with audit user attribution. The same command also fired the shadow-access rule (4 events: opened + renamed, for useradd and userdel), so account tools are an expected source of shadow alerts. |
 | T1059.004 | Hand-built `bash -c "... \| base64 -d \| sh"` | Detected | Detected. bash was recorded with the full pipeline in its arguments; the base64 child process was recorded as a separate event. |
-| T1059.004 | Same pipeline typed interactively | Missed | Missed, as predicted. Both processes were collected (base64 and sh, same parent PID, same millisecond) but no single event holds the pipeline, so a single-event rule cannot match. A correlation rule on parent PID is planned. |
+| T1059.004 | Same pipeline typed interactively | Missed | Missed, as predicted. Both processes were collected (base64 and sh, same parent PID, same millisecond) but no single event holds the pipeline, so a single-event rule cannot match. A correlation rule on parent PID closes this gap (see the follow-up below). |
 
 **Follow-up on the interactive miss:** both processes were collected (same parent PID, same millisecond), but no single event held the pipeline. A correlation rule on parent PID within 2 seconds (`lnx_decode_pipe_shell.yml`) now detects it. Checked against both runs (2 of 2 detected) and against a decode with no shell (0 of 1 alerted); no alerts on the 46 other `base64 -d` events in the 10-hour window.
 
