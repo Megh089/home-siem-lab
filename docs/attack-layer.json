@@ -1,0 +1,77 @@
+{
+  "name": "home-siem-lab detection coverage",
+  "versions": {
+    "attack": "20",
+    "navigator": "5.1.0",
+    "layer": "4.5"
+  },
+  "domain": "enterprise-attack",
+  "description": "Techniques with at least one Sigma rule in home-siem-lab, generated from rule tags.",
+  "filters": {
+    "platforms": [
+      "Linux"
+    ]
+  },
+  "sorting": 0,
+  "layout": {
+    "layout": "side",
+    "aggregateFunction": "average",
+    "showID": true,
+    "showName": true,
+    "showAggregateScores": false,
+    "countUnscored": false,
+    "expandedSubtechniques": "all"
+  },
+  "hideDisabled": false,
+  "techniques": [
+    {
+      "techniqueID": "T1003.008",
+      "color": "#31a354",
+      "enabled": true,
+      "comment": "Detected by: Suspicious Access to /etc/shadow (lnx_shadow_file_read.yml)"
+    },
+    {
+      "techniqueID": "T1059.004",
+      "color": "#31a354",
+      "enabled": true,
+      "comment": "Detected by: Base64 Decode Piped Into a Shell (lnx_decode_pipe_shell.yml); Suspicious Shell Execution via Encoded or Piped Command (lnx_susp_shell_execution.yml)"
+    },
+    {
+      "techniqueID": "T1136.001",
+      "color": "#31a354",
+      "enabled": true,
+      "comment": "Detected by: New Local User Account Created (lnx_new_user_created.yml)"
+    },
+    {
+      "techniqueID": "T1140",
+      "color": "#31a354",
+      "enabled": true,
+      "comment": "Detected by: Base64 Decode Piped Into a Shell (lnx_decode_pipe_shell.yml)"
+    },
+    {
+      "techniqueID": "T1543.002",
+      "color": "#31a354",
+      "enabled": true,
+      "comment": "Detected by: New or Modified Systemd Service Unit File (lnx_systemd_persistence.yml)"
+    }
+  ],
+  "gradient": {
+    "colors": [
+      "#ffffff",
+      "#31a354"
+    ],
+    "minValue": 0,
+    "maxValue": 100
+  },
+  "legendItems": [
+    {
+      "label": "Covered by at least one validated rule",
+      "color": "#31a354"
+    }
+  ],
+  "showTacticRowBackground": false,
+  "tacticRowBackground": "#dddddd",
+  "selectTechniquesAcrossTactics": true,
+  "selectSubtechniquesWithParent": false,
+  "selectVisibleTechniques": false
+}

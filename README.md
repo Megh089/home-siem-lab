@@ -27,6 +27,18 @@ Architecture: see [docs/architecture.md](docs/architecture.md).
 | Docker Engine | 29.6.2 | Runs Elastic + Kibana |
 | Host OS | Linux Mint 22.3 (Ubuntu 24.04 base) | Endpoint |
 
+## ATT&CK coverage
+
+| Technique | Tactic | Rule | How it was tested |
+|---|---|---|---|
+| T1003.008 OS Credential Dumping: /etc/passwd and /etc/shadow | Credential Access | `lnx_shadow_file_read.yml` | Atomic tests #1, #4, #5. The original rule could not match any of them (wrong field names) and was rewritten |
+| T1059.004 Command and Scripting Interpreter: Unix Shell | Execution | `lnx_susp_shell_execution.yml` | `bash -c` pipeline detected; the same pipeline typed interactively is missed by this rule |
+| T1140 Deobfuscate/Decode Files or Information | Stealth | `lnx_decode_pipe_shell.yml` (correlation) | Both decode-to-shell pipelines detected; a decode with no shell did not alert |
+| T1136.001 Create Account: Local Account | Persistence | `lnx_new_user_created.yml` | Atomic test #1 |
+| T1543.002 Create or Modify System Process: Systemd Service | Persistence, Privilege Escalation | `lnx_systemd_persistence.yml` | Four ways of planting a unit file (`tee`, `cp`, `mv`, `ln -s`) |
+
+Generated from the `attack.*` tags in `rules/` by `scripts/make_navigator_layer.py`; load `docs/attack-layer.json` in the ATT&CK Navigator (Open Existing Layer, Upload from local) to see it on the matrix. Five techniques on one Linux host: the coverage of a lab, not a claim about general detection coverage.
+
 ## Detection coverage
 
 | Rule | ATT&CK | Telemetry | Status |
