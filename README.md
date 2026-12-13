@@ -20,6 +20,7 @@ Above: Kibana Discover showing a `whoami` → `sudo whoami` → `ls /etc/shadow`
 - Streams them into Elasticsearch via Auditbeat.
 - Provides real-time querying and dashboards through Kibana.
 - Ships Sigma detection rules mapped to MITRE ATT&CK, each tested against the telemetry it depends on.
+- Replays recorded UAV flights through a GPS-spoofing detector (separate repo, `gps-spoof-detection`) and stores its alerts next to the host alerts, marked as replays (`scripts/gnss_replay.py`).
 
 Architecture: see [docs/architecture.md](docs/architecture.md).
 
