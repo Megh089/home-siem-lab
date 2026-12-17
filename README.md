@@ -142,7 +142,7 @@ curl -s 'http://localhost:9200/_cat/indices/auditbeat-*?v'
 - [x] Week 2: 4 Sigma detection rules written and validated, including systemd persistence (T1543.002) with evasion tests
 - [x] Atomic Red Team validation of the credential access, user creation, and shell execution rules
 - [x] Week 3: Kibana dashboard on the siem-alerts index (alerts over time, by rule, by ATT&CK technique, top source processes)
-- [ ] Week 4: False-positive measurement over 2 weeks of real endpoint activity, tuning, write-up (**in progress**: started 2026-12-12, ends 2026-12-26)
+- [ ] Week 4: False-positive measurement over 2 weeks of real endpoint activity, tuning, write-up (**in progress**: started 2026-12-12, ends 2026-12-26 or at 240 collected hours, whichever is later; see notes/measurement.md)
 - [ ] Enable Elasticsearch security (auth + TLS)
 
 ## Limitations
